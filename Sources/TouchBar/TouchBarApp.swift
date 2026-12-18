@@ -16,9 +16,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.setActivationPolicy(.regular)
 
         if let window {
-            window.makeKeyAndOrderFront(nil)
-            window.orderFrontRegardless()
-            activateAppNow()
+            present(window)
             return
         }
 
@@ -40,22 +38,24 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         win.center()
         win.setFrameAutosaveName("TouchBarSettings")
         win.isReleasedWhenClosed = false
-        win.collectionBehavior = [.moveToActiveSpace]
+        // .fullScreenAuxiliary lets the window properly join a full-screen app's Space. Without it,
+        // .moveToActiveSpace drew the window over a full-screen app but macOS never routed clicks
+        // to it: nothing inside, not even the close button, responded.
+        win.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         win.delegate = self
         self.window = win
 
-        win.makeKeyAndOrderFront(nil)
-        win.orderFrontRegardless()
-        activateAppNow()
+        present(win)
     }
 
-    private func activateAppNow() {
-        NSRunningApplication.current.activate(options: [.activateAllWindows])
+    /// Activate first, then order the window front once the activation-policy change has gone
+    /// through, so the window is attached to the current Space as a normal, clickable window.
+    private func present(_ window: NSWindow) {
         NSApp.activate()
-        DispatchQueue.main.async { [weak window] in
-            NSRunningApplication.current.activate(options: [.activateAllWindows])
+        DispatchQueue.main.async {
             NSApp.activate()
-            window?.makeKeyAndOrderFront(nil)
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
         }
     }
 
