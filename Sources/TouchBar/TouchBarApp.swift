@@ -149,3 +149,4 @@ private struct MenuBarLabel: View {
             .symbolRenderingMode(.hierarchical)
     }
 }
+

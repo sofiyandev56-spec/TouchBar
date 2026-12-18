@@ -29,23 +29,15 @@ final class AppCoordinator: GestureEngineDelegate {
     var currentKeyboardBrightness: Double = 0.5
 
     private var permissionPollTimer: Timer?
-    private var globalFlagsMonitor: Any?
-    private var localFlagsMonitor: Any?
     private var pendingSummaryText: String?
 
     init() {
         GestureEngine.shared.setDelegate(self)
         GestureEngine.shared.updateConfig(configStore.config)
-        GestureEngine.shared.updateModifierFlags(NSEvent.modifierFlags)
-
-        globalFlagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { event in
-            let flags = event.modifierFlags
-            GestureEngine.shared.updateModifierFlags(flags)
-        }
-        localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-            GestureEngine.shared.updateModifierFlags(event.modifierFlags)
-            return event
-        }
+        // No NSEvent modifier-key monitors: a global .flagsChanged monitor without Input Monitoring
+        // permission made macOS stop delivering mouse clicks to every TouchBar window. The gesture
+        // engine reads ⇧⌥ / Fn directly with CGEventSource.flagsState when a slide starts instead,
+        // which needs no permission.
 
         MultitouchManager.shared.setFrameHandler { contacts, timestamp in
             GestureEngine.shared.processFrame(contacts, timestamp: timestamp)
@@ -167,14 +159,6 @@ final class AppCoordinator: GestureEngineDelegate {
     func shutdown() {
         permissionPollTimer?.invalidate()
         permissionPollTimer = nil
-        if let globalFlagsMonitor {
-            NSEvent.removeMonitor(globalFlagsMonitor)
-            self.globalFlagsMonitor = nil
-        }
-        if let localFlagsMonitor {
-            NSEvent.removeMonitor(localFlagsMonitor)
-            self.localFlagsMonitor = nil
-        }
         configStore.flushSave()
         PointerIsolator.shared.stop()
         MultitouchManager.shared.stop()
