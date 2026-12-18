@@ -68,3 +68,7 @@ This creates:
 3. Grant **Accessibility** permission in **System Settings → Privacy & Security → Accessibility** so TouchBar can freeze the cursor during edge slides and send media/shortcut events.
 
 > **Accessibility stops working after a rebuild?** macOS ties the permission to the app's code signature. `build_app.sh` signs with your Apple Development identity when you have one, so the permission survives rebuilds. With ad-hoc signing (`SIGN_IDENTITY=-`), remove TouchBar from the Accessibility list with − and add it again after each rebuild.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
